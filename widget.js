@@ -14,6 +14,15 @@ var CAI_AVATAR = BACKEND + "/avatar.gif";
 var TG = "https://t.me/Citysearchpagebot?start=create_shop";
 var WA = "https://wa.me/971503602149";
 var SITE = "https://citysearchpage.in";
+/* CAI_MODE: "auto" (default) keeps the old behaviour — the phone layout only
+   kicks in below 700px via @media, so a resized desktop browser also gets it.
+   Set window.CAI_MODE = "mobile" in a separate <script> tag BEFORE this one
+   to force the phone layout unconditionally — use this on a Carrd element
+   set to "Mobile only" so mobile visitors always get the vertical, larger-
+   spacing layout regardless of reported viewport width (some mobile browsers
+   report a wider width than the actual visible area). Pair it with a second,
+   plain embed of this same script on a "Desktop only" element for desktop. */
+var CAI_MODE = window.CAI_MODE || "auto";
 
 var css = ""+
 /* The whole descendant selector must be inside :where() — wrapping only the
@@ -27,7 +36,6 @@ var css = ""+
 "width:100%;max-width:940px;margin:0 auto;height:560px;background:#17171B;border:1px solid #2A2A31;"+
 "border-radius:20px;display:flex;flex-direction:column;overflow:hidden;text-align:left;"+
 "box-shadow:0 18px 60px rgba(0,0,0,.55)}"+
-"@media(max-width:700px){#cai-panel{height:74vh;min-height:460px;border-radius:16px}}"+
 ".cai-hd{display:flex;align-items:center;gap:16px;padding:20px 22px;flex-shrink:0;"+
 "background:#1C1C22;border-bottom:1px solid #2A2A31}"+
 ".cai-av{width:110px;height:110px;border-radius:20px;background:#FFD900;color:#000;"+
@@ -44,7 +52,6 @@ var css = ""+
 ".cai-bot .cai-b{background:#232329;color:#E8E8EF;border-bottom-left-radius:5px}"+
 ".cai-me .cai-b{background:#FFD900;color:#111;border-bottom-right-radius:5px;font-weight:500}"+
 ".cai-b b{font-weight:600;color:#fff}.cai-me .cai-b b{color:#000}"+
-"@media(max-width:700px){.cai-r{max-width:88%}.cai-b{font-size:14px;padding:11px 14px}}"+
 ".cai-typ{display:flex;gap:5px;padding:16px}.cai-typ i{width:6px;height:6px;border-radius:50%;background:#6A6A78;animation:caiB 1.3s infinite}"+
 ".cai-typ i:nth-child(2){animation-delay:.16s}.cai-typ i:nth-child(3){animation-delay:.32s}"+
 "@keyframes caiB{0%,60%,100%{opacity:.3;transform:translateY(0)}30%{opacity:1;transform:translateY(-4px)}}"+
@@ -77,6 +84,25 @@ var css = ""+
 "flex-shrink:0;font-size:19px;font-weight:700}"+
 ".cai-snd:hover{background:#FFE43D}"+
 ".cai-ft{text-align:center;font-size:9px;color:#5A5A68;padding:0 16px 12px;background:#1C1C22;flex-shrink:0}";
+
+/* Phone-optimized layout: taller vertical panel, roomier gaps, smaller header
+   footprint so messages get the space instead of being squeezed sideways.
+   Applied unconditionally when CAI_MODE==="mobile" (forced via the separate
+   mobile embed script), or via @media as a fallback for a narrow desktop
+   window when CAI_MODE==="auto". */
+var mobileRules =
+"#cai-panel{height:90vh;min-height:600px;max-height:860px;border-radius:16px}"+
+".cai-hd{padding:14px 16px;gap:12px}"+
+".cai-av{width:60px;height:60px;border-radius:14px;font-size:12px}"+
+".cai-hd h4{font-size:14px}"+
+".cai-hd p{font-size:8.5px;letter-spacing:1.5px}"+
+".cai-log{padding:16px 14px 10px;gap:16px}"+
+".cai-r{max-width:94%}"+
+".cai-b{font-size:15.5px;padding:13px 16px;line-height:1.65}"+
+".cai-chips{padding:8px 14px 16px;gap:10px}"+
+".cai-chip{font-size:13.5px;padding:11px 18px 11px 20px}"+
+".cai-cmp{padding:14px 16px}";
+css += (CAI_MODE === "mobile") ? mobileRules : ("@media(max-width:700px){"+mobileRules+"}");
 
 var styleEl = document.createElement("style");
 styleEl.textContent = css;
