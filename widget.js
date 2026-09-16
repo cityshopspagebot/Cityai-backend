@@ -11,7 +11,7 @@ var BACKEND = (function(){
   try { return new URL(s.src).origin; } catch(e) { return ""; }
 })();
 var CAI_AVATAR = BACKEND + "/avatar.gif";
-var TG = "https://t.me/cityshopspagebot";
+var TG = "https://t.me/Citysearchpagebot?start=create_shop";
 var WA = "https://wa.me/971503602149";
 var SITE = "https://citysearchpage.in";
 
@@ -155,7 +155,11 @@ function offerChips(){
     {t:"What does it cost?", text:"What does it cost?"},
     {t:"How does it work?", text:"How does it work?"},
     {t: seg==="Brand / Chain" ? "Talk to someone" : "Get started free", go:1,
-      fn: function(){ seg==="Brand / Chain" ? window.open(WA,"_blank","noopener") : window.open(TG,"_blank","noopener"); }},
+      fn: function(){
+        if(seg==="Brand / Chain"){ window.open(WA,"_blank","noopener"); return; }
+        bot("Opening our Telegram bot to create your free shop — you'll need <b>Telegram</b> installed on this device. If it doesn't open automatically, message us on WhatsApp instead.");
+        window.open(TG,"_blank","noopener");
+      }},
     {t:"Leave my details", fn: form}
   ]);
 }
