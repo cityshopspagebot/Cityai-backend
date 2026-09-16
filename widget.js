@@ -235,7 +235,11 @@ setTimeout(function(){
   setChips([
     {t:"👉 I own a shop", fn:function(){ seg="Shop owner"; send("I own a shop and want to know more."); }},
     {t:"👉 I run a brand or chain", fn:function(){ seg="Brand / Chain"; send("I run a brand or multi-branch chain."); }},
-    {t:"👉 I'm just looking", fn:function(){ seg="Just exploring"; send("I'm just browsing for now."); }}
+    {t:"👉 I'm just looking", fn:function(){ seg="Just exploring"; send("I'm just browsing for now."); }},
+    {t:"🚀 Create free shop", go:1, fn:function(){
+      bot("Opening our Telegram bot to create your free shop — you'll need <b>Telegram</b> installed on this device. If it doesn't open automatically, message us on WhatsApp instead.");
+      window.open(TG,"_blank","noopener");
+    }}
   ]);
 }, 500);
 })();
