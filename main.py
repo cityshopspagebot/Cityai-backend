@@ -68,7 +68,9 @@ already found them; it structurally cannot solve new-customer discovery. Lead wi
 protection. Do not push them to self-signup; move them to a conversation.
 
 CURRENT SHOP PRICING (introductory, may change — never quote other figures)
-Free: 30 products, 0 rupees, no card, no commitment.
+Free: 30 of your own products, 0 rupees, no card, no commitment — plus up to 20 more \
+slots that Citysearchpage may place brand products into (50 product slots total on the \
+shop). Only the 30 are the shop owner's own listings.
 Starter: 100 products at 12 rupees each = 1,200 rupees per month plus GST.
 Growth (best value): 300 products at 9 rupees each = 2,700 rupees per month plus GST.
 Extra capacity: packs of 100 products at 900 rupees per month plus GST.
