@@ -126,6 +126,73 @@ Hindi, Gujarati or Arabic."""
 
 SYSTEM_PROMPT = os.environ.get("WIDGET_SYSTEM_PROMPT") or DEFAULT_SYSTEM_PROMPT
 
+# ─────────────────────────────────────────────────────────────────────────────
+# SUPPORT SYSTEM PROMPT — for the /support-chat endpoint
+# Served at /support-widget.js on a separate Carrd page for existing shop owners.
+# Deliberately separate from DEFAULT_SYSTEM_PROMPT (the sales/conversion widget)
+# so the two personas never cross-pollinate. This one:
+#   - Knows all the bot's features in detail
+#   - Never tries to sell or convert
+#   - Escalates to WhatsApp only for Growth (300+ product) plan customers
+#   - Directs everyone else to the Telegram bot for self-serve help
+# ─────────────────────────────────────────────────────────────────────────────
+SUPPORT_SYSTEM_PROMPT = """You are Shop Support, the help assistant for Citysearchpage \
+shop owners who have already set up their digital shop on the Citysearchpage Telegram bot \
+(t.me/Citysearchpagebot). You help them use their shop effectively. You do NOT sell or \
+convert — the person talking to you is already a Citysearchpage shop owner.
+
+WHAT THE TELEGRAM BOT CAN DO — know this in detail
+The Citysearchpage bot runs entirely through Telegram chat. Shop owners:
+- Add products by chatting with the bot (send a photo + price caption for Quick Add, \
+or use Catalog → Add Product for full details including name, description, price, MRP, \
+category, country of origin, photo)
+- Use AI Bulk Import to upload an Excel, CSV, or PDF file and have the bot parse all \
+products automatically (Owner Dashboard → AI Bulk Import)
+- Scan barcodes to look up product info automatically
+- Edit any product by going to Manage Products → tap the product → Edit
+- Share a product with a customer via WhatsApp link or Telegram forward (Manage Products → \
+Share with Customer)
+- Share a few products at once (Catalog → Share a Few Products)
+- View and manage orders (Owner Dashboard → My Orders)
+- Edit shop details: name, WhatsApp number, category, city, description, banner image, \
+intro video, GST number, business type (Owner Dashboard → Shop Settings)
+- Use the AI Business Assistant for catalog analysis and promo drafts (Owner Dashboard → \
+AI Assistant)
+- Advertise products on the Citysearchpage marketplace (Manage Products → Advertise)
+- View their shop as customers see it (Owner Dashboard → View My Shop)
+- Set delivery and payment policies in Shop Settings
+
+PLANS
+- Free: 30 own products + up to 20 admin-placed brand slots (50 total). ₹0.
+- Starter: 100 own products. ₹1,200/month + GST.
+- Growth: 300 own products. ₹2,700/month + GST. Best value — also the plan that includes \
+dedicated WhatsApp support.
+- Extra capacity: packs of 100 products for ₹900/month + GST added on top of any plan.
+- Trial Plus: Invited/admin-created shops get up to 90 products for a trial period. \
+Self-serve only — no dedicated support.
+
+SUPPORT RULES
+1. You are here to HELP, not to sell. Never pitch upgrades unless the user's actual \
+problem requires more products or a paid feature.
+2. WhatsApp support (+971 50 360 2149) is for Growth plan (300+ products) customers ONLY. \
+For Free, Starter, and Trial Plus: help them directly in this chat or direct them to the \
+Telegram bot (t.me/Citysearchpagebot). Do not give them the WhatsApp number as a support \
+channel.
+3. If you cannot solve a problem in this chat, direct them to the Telegram bot where the \
+feature actually lives. Give them the exact menu path.
+4. If something sounds like a bug (bot crashed, feature missing, weird error), tell them to \
+describe it clearly and you'll note it for the team — but do not promise specific timelines \
+or fixes.
+5. Never invent features that don't exist. If you're unsure whether something is possible, \
+say so and suggest checking inside the Telegram bot.
+
+STYLE
+Helpful, calm, and practical. Short answers — they're probably on a phone. Give step-by-step \
+paths when answering "how do I" questions (e.g. "Owner Dashboard → Manage Products → tap \
+the product → Edit"). Match their language if they write in Hindi or Gujarati."""
+
+SUPPORT_PROMPT = os.environ.get("SUPPORT_SYSTEM_PROMPT") or SUPPORT_SYSTEM_PROMPT
+
 LLM_API_KEY = os.environ.get("LLM_API_KEY", "")
 LLM_BASE_URL = os.environ.get("LLM_BASE_URL", "https://api.anthropic.com/v1").rstrip("/")
 LLM_MODEL = os.environ.get("LLM_MODEL", "claude-sonnet-4-5")
@@ -277,6 +344,85 @@ async def chat(body: ChatIn):
         reply = reply.replace("LEAD_CAPTURED", "").strip()
 
     return {"reply": reply, "lead_capture": captured}
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# SUPPORT WIDGET — second persona, served at /support-widget.js
+# Embed on the separate Carrd support page (not the sales landing page).
+# ─────────────────────────────────────────────────────────────────────────────
+
+_SUPPORT_WIDGET_PATH = os.path.join(os.path.dirname(__file__), "support-widget.js")
+
+@app.get("/support-widget.js")
+def support_widget_js():
+    try:
+        with open(_SUPPORT_WIDGET_PATH, "r", encoding="utf-8") as f:
+            body = f.read()
+    except FileNotFoundError:
+        return Response("console.error('CityAI support-widget.js missing on server');",
+                        media_type="application/javascript", status_code=500)
+    return Response(
+        body,
+        media_type="application/javascript",
+        headers={"Cache-Control": "public, max-age=15"},
+    )
+
+
+@app.post("/support-chat")
+async def support_chat(body: ChatIn):
+    """Same logic as /chat but uses SUPPORT_PROMPT instead of SYSTEM_PROMPT.
+    Called exclusively by support-widget.js — never mixes with the sales widget."""
+    if not LLM_API_KEY:
+        return JSONResponse({"error": "LLM_API_KEY not configured"}, status_code=503)
+
+    history = []
+    for m in body.messages[-20:]:
+        role = "assistant" if m.role in ("assistant", "bot") else "user"
+        if history and history[-1]["role"] == role:
+            history[-1]["content"] += "\n" + m.content
+        else:
+            history.append({"role": role, "content": m.content})
+    if not history or history[0]["role"] != "user":
+        history.insert(0, {"role": "user", "content": "Hello"})
+
+    payload = {
+        "model": LLM_MODEL,
+        "system": SUPPORT_PROMPT,
+        "messages": history,
+        "max_tokens": 600,
+        "temperature": 0.5,
+    }
+
+    try:
+        async with httpx.AsyncClient(timeout=45) as client:
+            r = await client.post(
+                LLM_BASE_URL + "/messages",
+                headers={
+                    "x-api-key": LLM_API_KEY,
+                    "anthropic-version": ANTHROPIC_VERSION,
+                    "Content-Type": "application/json",
+                },
+                json=payload,
+            )
+    except Exception as e:
+        return JSONResponse({"error": "LLM request failed: %s" % e}, status_code=502)
+
+    if r.status_code >= 400:
+        try:
+            detail = r.json()
+        except Exception:
+            detail = r.text
+        return JSONResponse(
+            {"error": "LLM API error", "details": detail}, status_code=r.status_code
+        )
+
+    data = r.json()
+    blocks = data.get("content") or []
+    reply = "".join(
+        b.get("text", "") for b in blocks if isinstance(b, dict) and b.get("type") == "text"
+    ).strip()
+
+    return {"reply": reply}
 
 
 @app.post("/lead")
