@@ -166,14 +166,17 @@ snd.onclick = function(){ send(); };
 inp.addEventListener("keydown", function(e){ if(e.key==="Enter"||e.keyCode===13) send(); });
 
 /* Opening message */
-bot("Hi 👋 I'm <b>Shop Support</b> from Citysearchpage.\n\nI can help you with your digital shop — adding products, managing your catalog, sharing with customers, and more.");
+bot("Hi 👋 I'm <b>Shop Support</b> from Citysearchpage.\n\nWhether you're just getting started or already managing your shop, I'm here to help.");
 setTimeout(function(){
-  bot("What do you need help with today?");
+  bot("What would you like to do today?");
   setChips([
-    {t:"Add products", text:"How do I add products to my shop?"},
-    {t:"Edit shop details", text:"How do I update my shop name, category or city?"},
-    {t:"Share products", text:"How do I share products with a customer?"},
-    {t:"Open my shop bot", go:1, url:BOT}
+    {t:"🚀 Create my trial shop", go:1, fn:function(){
+      bot("Opening Telegram to create your free trial shop — make sure <b>Telegram is installed</b> on this device first.\n\nOnce it opens, just follow the steps in the bot.");
+      setTimeout(function(){ window.open(BOT+"?start=create_shop","_blank","noopener"); }, 800);
+    }},
+    {t:"Add products to my shop", text:"How do I add products to my shop?"},
+    {t:"Edit my shop details", text:"How do I update my shop name, category or city?"},
+    {t:"Open the bot", go:1, url:BOT}
   ]);
 }, 500);
 })();
