@@ -206,7 +206,7 @@ SUPPORT_PROMPT = os.environ.get("SUPPORT_SYSTEM_PROMPT") or SUPPORT_SYSTEM_PROMP
 
 LLM_API_KEY = os.environ.get("LLM_API_KEY", "")
 LLM_BASE_URL = os.environ.get("LLM_BASE_URL", "https://api.anthropic.com/v1").rstrip("/")
-LLM_MODEL = os.environ.get("LLM_MODEL", "claude-sonnet-4-5")
+LLM_MODEL = os.environ.get("LLM_MODEL", "claude-sonnet-5-6")
 ANTHROPIC_VERSION = "2023-06-01"
 
 _origins = os.environ.get("CORS_ORIGINS", "*")
@@ -317,8 +317,9 @@ async def chat(body: ChatIn):
         "model": LLM_MODEL,
         "system": SYSTEM_PROMPT,
         "messages": history,
-        "max_tokens": 600,
-        "temperature": 0.6,
+        # Thinking counts toward max_tokens on this model, so leave room for the reply.
+        "max_tokens": 2000,
+        "output_config": {"effort": "low"},
     }
 
     try:
@@ -400,8 +401,9 @@ async def support_chat(body: ChatIn):
         "model": LLM_MODEL,
         "system": SUPPORT_PROMPT,
         "messages": history,
-        "max_tokens": 600,
-        "temperature": 0.5,
+        # Thinking counts toward max_tokens on this model, so leave room for the reply.
+        "max_tokens": 2000,
+        "output_config": {"effort": "low"},
     }
 
     try:
